@@ -3,8 +3,9 @@ import CloudIcon from "@mui/icons-material/Cloud";
 import { useEffect, useState } from "react";
 import axios from "axios";
 import moment from "moment";
-import 'moment/min/locales'
-moment.locale("ar")
+import "moment/min/locales";
+import { useTranslation } from "react-i18next";
+moment.locale("ar");
 
 export default function TempratureCard() {
   const [cityData, setCityData] = useState({
@@ -13,57 +14,87 @@ export default function TempratureCard() {
     description: "claudy",
     currentDate: "الثلاثاء، ٩ ديسمبر ٢٠٢٥",
     minmax: { min: "10", max: "20" },
+    currentdt: "",
+    offset: "",
+    isNotExist: true,
   });
- 
+
+  const { t, i18n } = useTranslation();
+
+  function changeLanguageHandler() {
+    if (i18n.language === "ar") {
+      i18n.changeLanguage("en");
+    } else {
+      i18n.changeLanguage("ar");
+    }
+    // setCityData(() => ({
+    //   ...cityData,
+    //   currentDate: toArabicDateTime(cityData.currentdt, cityData.offset),
+    // }));
+  }
   //  const imgLink = //`https://openweathermap.org/img/wn/${cityData.weather[0].icon}@2x.png`
   // console.log(imgLink)
 
   useEffect(() => {
     // Make a request for a user with a given ID
-    let cancel = null;
-    axios
-      .get(
-        "https://api.openweathermap.org/data/3.0/onecall?lat=29.0729812&lon=31.0982562&exclude=alerts,daily,minutely&appid=5dc5b2ca4a231daa21b6e58368987ffd",
-        {
-          cancelToken: new axios.CancelToken((c) => {
-            cancel = c;
-          }),
-        }
-      )
-      .then(function (response) {
-        // handle success
-        console.log("jjiuuiuiui");
-        
-        setCityData({
-          temp: response.data.current.temp,
-          imgLink: response.data.current.weather[0].icon,
-          description: response.data.current.weather[0].description,
-          currentDate: toArabicDateTime(
-            response.data.current.dt,
-            response.data.timezone_offset
-          ),
-          minmax: getTodayMinMaxTemperature(response.data.hourly),
-        });
-        toArabicDateTime(
-          response.data.current.dt,
-          response.data.timezone_offset
-        );
-      
-      })
-      .catch(function (error) {
-        // handle error
-        console.log(error);
-      });
+    if (cityData.isNotExist) {
+      let cancel = null;
+      axios
+        .get(
+          "https://api.openweathermap.org/data/3.0/onecall?lat=29.0729812&lon=31.0982562&exclude=alerts,daily,minutely&appid=5dc5b2ca4a231daa21b6e58368987ffd",
+          {
+            cancelToken: new axios.CancelToken((c) => {
+              cancel = c;
+            }),
+          }
+        )
+        .then(function (response) {
+          // handle success
+          console.log("jjiuuiuiui");
 
-    return () => {
-      cancel();
-    };
+          setCityData({
+            temp: response.data.current.temp,
+            imgLink: response.data.current.weather[0].icon,
+            description: response.data.current.weather[0].description,
+            currentDate: toArabicDateTime(
+              response.data.current.dt,
+              response.data.timezone_offset
+            ),
+            minmax: getTodayMinMaxTemperature(response.data.hourly),
+            currentdt: response.data.current.dt,
+            offset: response.data.timezone_offset,
+            isNotExist:false
+          });
+          // toArabicDateTime(
+          //   response.data.current.dt,
+          //   response.data.timezone_offset
+          // );
+        })
+        .catch(function (error) {
+          // handle error
+          console.log(error);
+        });
+
+      return () => {
+        cancel();
+      };
+    } else {
+      // console.log("Anthoooooooooooooooooooooor")
+      setCityData({
+        ...cityData,
+        currentDate: toArabicDateTime(cityData.currentdt, cityData.offset),
+      });
+    }
+  }, [i18n]);
+
+  useEffect(() => {
+    i18n.changeLanguage("ar");
   }, []);
 
   function toArabicDateTime(unixTime, offsetInSeconds) {
     const date = new Date((unixTime + offsetInSeconds) * 1000);
 
-    return date.toLocaleString("ar-EG", {
+    return date.toLocaleString(t("languagecode"), {
       weekday: "long", // day name
       year: "numeric",
       month: "long",
@@ -104,7 +135,7 @@ export default function TempratureCard() {
   }
 
   return (
-    <Container maxWidth="sm" sx={{ color: "white", direction: "rtl" }}>
+    <Container maxWidth="sm" sx={{ color: "white", direction: i18n.language ==="ar"? "rtl":"ltr" }}>
       {/* Start Card */}
       <div
         style={{
@@ -135,7 +166,7 @@ export default function TempratureCard() {
             }}
           >
             <Typography variant="p" sx={{ fontSize: "40px" }}>
-              بنى سويف
+              {t("city")}
             </Typography>
             <Divider
               orientation="vertical"
@@ -195,7 +226,6 @@ export default function TempratureCard() {
                 <img
                   src={`https://openweathermap.org/img/wn/${cityData.imgLink}@2x.png`}
                   alt="witherState"
-                
                 />
               </div>
               {/* end Tempreture and Icon */}
@@ -203,14 +233,14 @@ export default function TempratureCard() {
                 style={{
                   display: "flex",
                   flexDirection: "column",
-                  justifyContent: "space-around",
+                  justifyContent: "space-evenly",
                   alignItems: "center",
                   width: "100%",
                   minHeight: "10vh",
                 }}
               >
-                <Typography variant="p" fontSize={40}>
-                  {cityData.description}
+                <Typography variant="p" fontSize={40} sx={{marginBottom:"20px"}}>
+                  {t(cityData.description)}
                 </Typography>
                 <Box
                   sx={{
@@ -219,7 +249,7 @@ export default function TempratureCard() {
                   }}
                 >
                   <Typography variant="p" fontSize={20}>
-                    الصغري : {cityData.minmax.min}
+                    {t("minTemp")} : {cityData.minmax.min}
                   </Typography>
                   <Divider
                     orientation="vertical"
@@ -232,7 +262,7 @@ export default function TempratureCard() {
                     flexItem
                   />
                   <Typography variant="p" fontSize={20}>
-                    الكبري : {cityData.minmax.max}
+                    {t("maxTemp")} : {cityData.minmax.max}
                   </Typography>
                 </Box>
               </div>
@@ -256,8 +286,9 @@ export default function TempratureCard() {
               // width: "1px !important",
               //   border: "1px solid",
             }}
+            onClick={changeLanguageHandler}
           >
-            انجليزي
+            {t("language")}
           </Button>
         </div>
         {/* Content End */}
